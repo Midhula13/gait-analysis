@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSS Gradient Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .preview-box {
+            height: 300px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            transition: background 0.3s ease;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .gradient-type {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .gradient-type button {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .gradient-type button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .color-stops {
+            margin-bottom: 15px;
+        }
+
+        .color-stop {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 6px;
+        }
+
+        .color-stop input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .color-stop input[type="range"] {
+            flex: 1;
+        }
+
+        .color-stop input[type="number"] {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .color-stop button {
+            padding: 8px 12px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .color-stop button:hover {
+            background: #ee5a5a;
+        }
+
+        .add-color-btn {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .add-color-btn:hover {
+            background: #5a6fd6;
+        }
+
+        .angle-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .angle-control input[type="range"] {
+            flex: 1;
+        }
+
+        .angle-control input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .css-output {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin-bottom: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .export-btn {
+            width: 100%;
+            padding: 12px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            transition: background 0.3s ease;
+        }
+
+        .export-btn:hover {
+            background: #38a169;
+        }
+
+        .copy-btn {
+            width: 100%;
+            padding: 10px;
+            background: #ed8936;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: background 0.3s ease;
+        }
+
+        .copy-btn:hover {
+            background: #dd6b20;
+        }
+
+        .shape-control {
+            display: none;
+        }
+
+        .shape-control.visible {
+            display: block;
+        }
+
+        .shape-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .shape-options button {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .shape-options button.active {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 CSS Gradient Generator</h1>
+        
+        <div class="main-content">
+            <div class="panel">
+                <div class="preview-box" id="previewBox"></div>
+                
+                <div class="control-group">
+                    <label>Gradient Type</label>
+                    <div class="gradient-type">
+                        <button class="active" onclick="setGradientType('linear')">Linear</button>
+                        <button onclick="setGradientType('radial')">Radial</button>
+                    </div>
+                </div>
+
+                <div class="control-group shape-control" id="shapeControl">
+                    <label>Shape</label>
+                    <div class="shape-options">
+                        <button class="active" onclick="setShape('circle')">Circle</button>
+                        <button onclick="setShape('ellipse')">Ellipse</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Color Stops</label>
+                    <div class="color-stops" id="colorStops"></div>
+                    <button class="add-color-btn" onclick="addColorStop()">+ Add Color</button>
+                </div>
+
+                <div class="control-group" id="angleControl">
+                    <label>Angle</label>
+                    <div class="angle-control">
+                        <input type="range" id="angleSlider" min="0" max="360" value="90" oninput="updateAngle()">
+                        <input type="number" id="angleInput" min="0" max="360" value="90" oninput="updateAngleFromInput()">
+                        <span>deg</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="control-group">
+                    <label>Generated CSS</label>
+                    <div class="css-output" id="cssOutput"></div>
+                    <button class="copy-btn" onclick="copyCSS()">📋 Copy to Clipboard</button>
+                    <button class="export-btn" onclick="exportCSS()">💾 Export as Stylesheet</button>
+                </div>
+
+                <div class="control-group">
+                    <label>Presets</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                        <button onclick="loadPreset('sunset')" style="padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; background: linear-gradient(to right, #ff6b6b, #feca57); color: white; font-weight: 600;">Sunset</button>
+                        <button onclick="loadPreset('ocean')" style="padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; background: linear-gradient(to right, #2193b0, #6dd5ed); color: white; font-weight: 600;">Ocean</button>
+                        <button onclick="loadPreset('forest')" style="padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; background: linear-gradient(to right, #134e5e, #71b280); color: white; font-weight: 600;">Forest</button>
+                        <button onclick="loadPreset('aurora')" style="padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; background: linear-gradient(to right, #00c6ff, #0072ff); color: white; font-weight: 600;">Aurora</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gradientType = 'linear';
+        let shape = 'circle';
+        let colorStops = [
+            { color: '#667eea', position: 0 },
+            { color: '#764ba2', position: 100 }
+        ];
+        let angle = 90;
+
+        function setGradientType(type) {
+            gradientType = type;
+            document.querySelectorAll('.gradient-type button').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase() === type);
+            });
+            document.getElementById('angleControl').style.display = type === 'linear' ? 'block' : 'none';
+            document.getElementById('shapeControl').classList.toggle('visible', type === 'radial');
+            updatePreview();
+        }
+
+        function setShape(newShape) {
+            shape = newShape;
+            document.querySelectorAll('.shape-options button').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase() === newShape);
+            });
+            updatePreview();
+        }
+
+        function addColorStop() {
+            const colors = ['#ff6b6b', '#feca57', '#48bb78', '#ed8936', '#9f7aea'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            const lastPosition = colorStops[colorStops.length - 1].position;
+            const newPosition = lastPosition < 100 ? Math.min(100, lastPosition + 20) : 100;
+            colorStops.push({ color: randomColor, position: newPosition });
+            renderColorStops();
+            updatePreview();
+        }
+
+        function removeColorStop(index) {
+            if (colorStops.length > 2) {
+                colorStops.splice(index, 1);
+                renderColorStops();
+                updatePreview();
+            }
+        }
+
+        function updateColorStop(index, field, value) {
+            colorStops[index][field] = field === 'position' ? parseInt(value) : value;
+            updatePreview();
+        }
+
+        function renderColorStops() {
+            const container = document.getElementById('colorStops');
+            container.innerHTML = colorStops.map((stop, index) => `
+                <div class="color-stop">
+                    <input type="color" value="${stop.color}" onchange="updateColorStop(${index}, 'color', this.value)">
+                    <input type="range" min="0" max="100" value="${stop.position}" oninput="updateColorStop(${index}, 'position', this.value)">
+                    <input type="number" min="0" max="100" value="${stop.position}" onchange="updateColorStop(${index}, 'position', this.value)">
+                    <span>%</span>
+                    <button onclick="removeColorStop(${index})">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function updateAngle() {
+            angle = document.getElementById('angleSlider').value;
+            document.getElementById('angleInput').value = angle;
+            updatePreview();
+        }
+
+        function updateAngleFromInput() {
+            angle = document.getElementById('angleInput').value;
+            document.getElementById('angleSlider').value = angle;
+            updatePreview();
+        }
+
+        function generateCSS() {
+            const sortedStops = [...colorStops].sort((a, b) => a.position - b.position);
+            const stops = sortedStops.map(stop => `${stop.color} ${stop.position}%`).join(', ');
+            
+            if (gradientType === 'linear') {
+                return `background: linear-gradient(${angle}deg, ${stops});`;
+            } else {
+                return `background: radial-gradient(${shape}, ${stops});`;
+            }
+        }
+
+        function updatePreview() {
+            const css = generateCSS();
+            document.getElementById('previewBox').style.cssText = css;
+            document.getElementById('cssOutput').textContent = css;
+        }
+
+        function copyCSS() {
+            const css = generateCSS();
+            navigator.clipboard.writeText(css).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                btn.textContent = '✓ Copied!';
+                setTimeout(() => btn.textContent = '📋 Copy to Clipboard', 2000);
+            });
+        }
+
+        function exportCSS() {
+            const css = `/* CSS Gradient Generated by Gradient Generator */
+${generateCSS()}
+
+/* Apply to any element */
+.gradient-element {
+    width: 100%;
+    height: 100%;
+}`;
+            
+            const blob = new Blob([css], { type: 'text/css' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'gradient.css';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function loadPreset(presetName) {
+            const presets = {
+                sunset: [
+                    { color: '#ff6b6b', position: 0 },
+                    { color: '#feca57', position: 50 },
+                    { color: '#ff6b6b', position: 100 }
+                ],
+                ocean: [
+                    { color: '#2193b0', position: 0 },
+                    { color: '#6dd5ed', position: 100 }
+                ],
+                forest: [
+                    { color: '#134e5e', position: 0 },
+                    { color: '#71b280', position: 100 }
+                ],
+                aurora: [
+                    { color: '#00c6ff', position: 0 },
+                    { color: '#0072ff', position: 100 }
+                ]
+            };
+
+            if (presets[presetName]) {
+                colorStops = JSON.parse(JSON.stringify(presets[presetName]));
+                renderColorStops();
+                updatePreview();
+            }
+        }
+
+        // Initialize
+        renderColorStops();
+        updatePreview();
+    </script>
+</body>
+</html>

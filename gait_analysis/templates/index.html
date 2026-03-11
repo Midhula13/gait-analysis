@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Gait Analysis Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard">
+        <header class="header">
+            <h1>🚶 Real-time Gait Analysis</h1>
+            <p class="subtitle">Advanced Computer Vision Based Motion Analysis</p>
+        </header>
+        
+        <div class="main-content">
+            <div class="video-section">
+                <div class="video-container">
+                    <img src="/video_feed" alt="Live Video Feed" id="videoFeed">
+                    <div class="video-overlay" id="statusOverlay">
+                        <span class="status-badge normal" id="statusBadge">Normal Gait</span>
+                    </div>
+                    <div class="input-source-badge" id="inputSourceBadge">Webcam</div>
+                    <div class="phase-badge" id="phaseBadge">Unknown Phase</div>
+                </div>
+                
+                <div class="controls">
+                    <button id="startBtn" class="btn btn-primary" onclick="startAnalysis()">
+                        ▶️ Start Webcam
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger" onclick="stopAnalysis()" disabled>
+                        ⏹️ Stop Analysis
+                    </button>
+                    <button id="resetBtn" class="btn btn-secondary" onclick="resetAnalysis()">
+                        🔄 Reset Metrics
+                    </button>
+                    <button id="buzzerBtn" class="btn btn-warning" onclick="testBuzzer()">
+                        🔔 Test Buzzer
+                    </button>
+                    <button id="exportBtn" class="btn btn-success" onclick="exportData()">
+                        📥 Export Data
+                    </button>
+                </div>
+                
+                <div class="upload-section">
+                    <h3>📁 Upload Video for Analysis</h3>
+                    <p class="upload-hint">Best results: Side/back view, person visible from head to toe, plain background, normal walking pace</p>
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <input type="file" id="videoFile" name="video" accept="video/*">
+                        <button type="submit" class="btn btn-primary" id="uploadBtn">
+                            📤 Upload & Analyze
+                        </button>
+                    </form>
+                    <div id="uploadStatus"></div>
+                </div>
+                
+                <div class="charts-section">
+                    <h3>📊 Real-time Metrics Charts</h3>
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <canvas id="cadenceChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="speedChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="symmetryChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="motionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="metrics-panel">
+                <div class="primary-metrics">
+                    <h3>📈 Primary Metrics</h3>
+                    <div class="metric-card large" id="stepCard">
+                        <div class="metric-icon">👣</div>
+                        <div class="metric-value" id="stepCount">0</div>
+                        <div class="metric-label">Total Steps</div>
+                        <div class="metric-detail">
+                            <span>L: <span id="leftSteps">0</span></span>
+                            <span>R: <span id="rightSteps">0</span></span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card" id="cadenceCard">
+                        <div class="metric-icon">⏱️</div>
+                        <div class="metric-value" id="cadence">0</div>
+                        <div class="metric-label">Cadence (spm)</div>
+                    </div>
+                    
+                    <div class="metric-card" id="speedCard">
+                        <div class="metric-icon">💨</div>
+                        <div class="metric-value" id="speed">0</div>
+                        <div class="metric-label">Speed (px/s)</div>
+                    </div>
+                    
+                    <div class="metric-card" id="strideCard">
+                        <div class="metric-icon">📏</div>
+                        <div class="metric-value" id="stride">0</div>
+                        <div class="metric-label">Stride (px)</div>
+                    </div>
+                    
+                    <div class="metric-card" id="stepLengthCard">
+                        <div class="metric-icon">📐</div>
+                        <div class="metric-value" id="stepLength">0</div>
+                        <div class="metric-label">Step Length</div>
+                    </div>
+                </div>
+                
+                <div class="advanced-metrics">
+                    <h3>🔬 Advanced Analysis</h3>
+                    
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <span class="metric-label">Gait Symmetry</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="symmetryProgress"></div>
+                            </div>
+                            <span class="metric-value" id="symmetry">100%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <span class="metric-label">Stance Phase</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill stance" id="stanceProgress"></div>
+                            </div>
+                            <span class="metric-value" id="stanceRatio">60%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <span class="metric-label">Swing Phase</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill swing" id="swingProgress"></div>
+                            </div>
+                            <span class="metric-value" id="swingRatio">40%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <span class="metric-label">Confidence</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill confidence" id="confidenceProgress"></div>
+                            </div>
+                            <span class="metric-value" id="confidence">0%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-grid">
+                        <div class="metric-small">
+                            <span class="metric-label">Vertical Motion</span>
+                            <span class="metric-value" id="vertical">0</span>
+                        </div>
+                        <div class="metric-small">
+                            <span class="metric-label">Horizontal Motion</span>
+                            <span class="metric-value" id="horizontal">0</span>
+                        </div>
+                        <div class="metric-small">
+                            <span class="metric-label">Stride Time</span>
+                            <span class="metric-value" id="strideTime">0s</span>
+                        </div>
+                        <div class="metric-small">
+                            <span class="metric-label">Double Support</span>
+                            <span class="metric-value" id="doubleSupport">0%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="phase-indicator">
+                    <h3>🦶 Gait Phase Detection</h3>
+                    <div class="phase-display" id="phaseDisplay">
+                        <div class="phase-icon" id="phaseIcon">🚶</div>
+                        <div class="phase-text" id="phaseText">Unknown</div>
+                    </div>
+                    <div class="phase-legend">
+                        <span class="phase-badge-item stance">Stance</span>
+                        <span class="phase-badge-item swing">Swing</span>
+                        <span class="phase-badge-item loading">Loading</span>
+                    </div>
+                </div>
+                
+                <div class="alerts-section" id="alertsSection">
+                    <h3>🚨 Alerts</h3>
+                    <div id="alertsContainer">
+                        <div class="alert normal">
+                            <span class="alert-icon">✓</span>
+                            <span class="alert-text">Gait analysis ready. Use webcam or upload a video.</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-section">
+                    <h3>📋 Analysis Info</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Status:</span>
+                            <span class="info-value" id="analysisStatus">Idle</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Frame Rate:</span>
+                            <span class="info-value" id="fpsDisplay">0 FPS</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Input:</span>
+                            <span class="info-value" id="inputDisplay">None</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Analysis Time:</span>
+                            <span class="info-value" id="timeDisplay">0s</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="legend-section">
+                    <h3>🎨 Color Legend</h3>
+                    <div class="legend-grid">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: rgba(255, 0, 0, 0.7);"></div>
+                            <span>Right Leg</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: rgba(0, 0, 255, 0.7);"></div>
+                            <span>Left Leg</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: rgba(0, 255, 0, 0.7);"></div>
+                            <span>Centroid</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: rgba(0, 255, 255, 0.3);"></div>
+                            <span>Motion</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="footer">
+            <p>Real-time Gait Analysis System | Powered by OpenCV & Flask</p>
+        </footer>
+    </div>
+    
+    <script>
+        let metricsInterval = null;
+        let historyInterval = null;
+        let isRunning = false;
+        let analysisStartTime = null;
+        let charts = {};
+
+        // Initialize charts
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                scales: {
+                    x: {
+                        display: true,
+                        title: { display: true, text: 'Time (s)', color: '#888' },
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { color: '#888' }
+                    },
+                    y: {
+                        display: true,
+                        grid: { color: 'rgba(255,255,255,0.1)' },
+                        ticks: { color: '#888' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#e8e8e8' }
+                    }
+                }
+            };
+
+            // Cadence Chart
+            charts.cadence = new Chart(document.getElementById('cadenceChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Cadence (spm)',
+                        borderColor: '#00d9ff',
+                        backgroundColor: 'rgba(0, 217, 255, 0.1)',
+                        data: [],
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 0, max: 200 } } }
+            });
+
+            // Speed Chart
+            charts.speed = new Chart(document.getElementById('speedChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Speed (px/s)',
+                        borderColor: '#00ff88',
+                        backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                        data: [],
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+
+            // Symmetry Chart
+            charts.symmetry = new Chart(document.getElementById('symmetryChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Gait Symmetry (%)',
+                        borderColor: '#ff6b7a',
+                        backgroundColor: 'rgba(255, 107, 122, 0.1)',
+                        data: [],
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { ...chartOptions, scales: { ...chartOptions.scales, y: { ...chartOptions.scales.y, min: 0, max: 100 } } }
+            });
+
+            // Motion Chart
+            charts.motion = new Chart(document.getElementById('motionChart'), {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Vertical Motion',
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        data: [],
+                        fill: true,
+                        tension: 0.4
+                    }, {
+                        label: 'Horizontal Motion',
+                        borderColor: '#9c27b0',
+                        backgroundColor: 'rgba(156, 39, 176, 0.1)',
+                        data: [],
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+
+        function startAnalysis() {
+            fetch('/start', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        isRunning = true;
+                        analysisStartTime = Date.now();
+                        updateUIState(true);
+                        startMetricsPolling();
+                        startHistoryPolling();
+                        document.getElementById('analysisStatus').textContent = 'Running';
+                        document.getElementById('inputDisplay').textContent = data.input_source;
+                        document.getElementById('inputSourceBadge').textContent = data.input_source === 'webcam' ? 'Webcam' : 'Video';
+                        addAlert('success', 'Analysis started successfully');
+                    } else {
+                        addAlert('error', data.message);
+                    }
+                })
+                .catch(error => {
+                    addAlert('error', 'Failed to start: ' + error);
+                });
+        }
+
+        function stopAnalysis() {
+            fetch('/stop', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    isRunning = false;
+                    updateUIState(false);
+                    stopMetricsPolling();
+                    stopHistoryPolling();
+                    document.getElementById('analysisStatus').textContent = 'Stopped';
+                    addAlert('info', 'Analysis stopped');
+                })
+                .catch(error => {
+                    addAlert('error', 'Failed to stop: ' + error);
+                });
+        }
+
+        function resetAnalysis() {
+            fetch('/reset', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    // Clear charts
+                    Object.values(charts).forEach(chart => {
+                        chart.data.labels = [];
+                        chart.data.datasets.forEach(ds => ds.data = []);
+                        chart.update();
+                    });
+                    analysisStartTime = Date.now();
+                    addAlert('success', 'Metrics and charts reset');
+                })
+                .catch(error => {
+                    addAlert('error', 'Failed to reset: ' + error);
+                });
+        }
+
+        function testBuzzer() {
+            fetch('/buzzer', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    addAlert('info', 'Buzzer test played');
+                })
+                .catch(error => {
+                    addAlert('error', 'Failed to play buzzer: ' + error);
+                });
+        }
+
+        function exportData() {
+            fetch('/export', { method: 'POST' })
+                .then(response => response.blob())
+                .then(blob => {
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'gait_analysis_export.json';
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    addAlert('success', 'Data exported successfully');
+                })
+                .catch(error => {
+                    addAlert('error', 'Failed to export: ' + error);
+                });
+        }
+
+        function startMetricsPolling() {
+            metricsInterval = setInterval(updateMetrics, 100);
+        }
+
+        function stopMetricsPolling() {
+            if (metricsInterval) {
+                clearInterval(metricsInterval);
+                metricsInterval = null;
+            }
+        }
+
+        function startHistoryPolling() {
+            historyInterval = setInterval(updateCharts, 500);
+        }
+
+        function stopHistoryPolling() {
+            if (historyInterval) {
+                clearInterval(historyInterval);
+                historyInterval = null;
+            }
+        }
+
+        function updateMetrics() {
+            fetch('/metrics')
+                .then(response => response.json())
+                .then(data => {
+                    // Primary metrics
+                    document.getElementById('stepCount').textContent = data.step_count;
+                    document.getElementById('leftSteps').textContent = data.left_step_count;
+                    document.getElementById('rightSteps').textContent = data.right_step_count;
+                    document.getElementById('cadence').textContent = data.cadence.toFixed(1);
+                    document.getElementById('speed').textContent = data.walking_speed.toFixed(1);
+                    document.getElementById('stride').textContent = data.stride_length.toFixed(1);
+                    document.getElementById('stepLength').textContent = data.step_length.toFixed(1);
+                    
+                    // Advanced metrics
+                    document.getElementById('symmetry').textContent = data.gait_symmetry.toFixed(1) + '%';
+                    document.getElementById('symmetryProgress').style.width = data.gait_symmetry + '%';
+                    
+                    document.getElementById('stanceRatio').textContent = data.stance_ratio + '%';
+                    document.getElementById('stanceProgress').style.width = data.stance_ratio + '%';
+                    
+                    document.getElementById('swingRatio').textContent = (100 - data.stance_ratio).toFixed(1) + '%';
+                    document.getElementById('swingProgress').style.width = (100 - data.stance_ratio) + '%';
+                    
+                    document.getElementById('confidence').textContent = data.confidence.toFixed(1) + '%';
+                    document.getElementById('confidenceProgress').style.width = data.confidence + '%';
+                    
+                    document.getElementById('vertical').textContent = data.vertical_motion.toFixed(1);
+                    document.getElementById('horizontal').textContent = data.horizontal_motion.toFixed(1);
+                    document.getElementById('strideTime').textContent = data.stride_time.toFixed(2) + 's';
+                    document.getElementById('doubleSupport').textContent = data.double_support_ratio.toFixed(1) + '%';
+                    
+                    // Phase detection
+                    document.getElementById('phaseText').textContent = data.current_phase.charAt(0).toUpperCase() + data.current_phase.slice(1);
+                    document.getElementById('phaseBadge').textContent = data.current_phase.toUpperCase();
+                    
+                    // Update phase colors
+                    const phaseBadge = document.getElementById('phaseBadge');
+                    const phaseColors = {
+                        'stance': '#00ff88',
+                        'swing': '#00d9ff',
+                        'loading': '#ffc107',
+                        'left_swing': '#ff6b7a',
+                        'right_swing': '#9c27b0'
+                    };
+                    phaseBadge.style.background = phaseColors[data.current_phase] || '#666';
+                    
+                    // FPS and time
+                    document.getElementById('fpsDisplay').textContent = data.fps.toFixed(1) + ' FPS';
+                    if (analysisStartTime) {
+                        const elapsed = (Date.now() - analysisStartTime) / 1000;
+                        document.getElementById('timeDisplay').textContent = elapsed.toFixed(1) + 's';
+                    }
+                    
+                    // Status badge
+                    const statusBadge = document.getElementById('statusBadge');
+                    if (data.is_abnormal) {
+                        statusBadge.textContent = '⚠️ Abnormal';
+                        statusBadge.className = 'status-badge abnormal';
+                    } else {
+                        statusBadge.textContent = '✅ Normal';
+                        statusBadge.className = 'status-badge normal';
+                    }
+                    
+                    // Alerts
+                    if (data.is_abnormal) {
+                        addAlert('error', 'Abnormal gait detected: ' + data.abnormal_reason);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching metrics:', error);
+                });
+        }
+
+        function updateCharts() {
+            fetch('/metrics_history')
+                .then(response => response.json())
+                .then(data => {
+                    // Update each chart
+                    if (data.timestamps.length > 0) {
+                        charts.cadence.data.labels = data.timestamps.map(t => t.toFixed(1));
+                        charts.cadence.data.datasets[0].data = data.cadence;
+                        charts.cadence.update('none');
+                        
+                        charts.speed.data.labels = data.timestamps.map(t => t.toFixed(1));
+                        charts.speed.data.datasets[0].data = data.speed;
+                        charts.speed.update('none');
+                        
+                        charts.symmetry.data.labels = data.timestamps.map(t => t.toFixed(1));
+                        charts.symmetry.data.datasets[0].data = data.symmetry;
+                        charts.symmetry.update('none');
+                        
+                        charts.motion.data.labels = data.timestamps.map(t => t.toFixed(1));
+                        charts.motion.data.datasets[0].data = data.vertical_motion;
+                        charts.motion.data.datasets[1].data = data.horizontal_motion;
+                        charts.motion.update('none');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching history:', error);
+                });
+        }
+
+        function updateUIState(running) {
+            document.getElementById('startBtn').disabled = running;
+            document.getElementById('stopBtn').disabled = !running;
+            document.getElementById('resetBtn').disabled = !running;
+            document.getElementById('exportBtn').disabled = !running;
+        }
+
+        function addAlert(type, message) {
+            const container = document.getElementById('alertsContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert ${type}`;
+            alert.innerHTML = `
+                <span class="alert-icon">${type === 'success' ? '✓' : type === 'error' ? '✗' : type === 'warning' ? '⚠' : 'ℹ'}</span>
+                <span class="alert-text">${message}</span>
+            `;
+            container.insertBefore(alert, container.firstChild);
+            
+            // Remove old alerts
+            while (container.children.length > 5) {
+                container.removeChild(container.lastChild);
+            }
+            
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                alert.style.opacity = '0';
+                setTimeout(() => alert.remove(), 300);
+            }, 5000);
+        }
+
+        // Upload form handler
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            document.getElementById('uploadBtn').disabled = true;
+            document.getElementById('uploadStatus').textContent = 'Uploading...';
+            
+            fetch('/upload_video', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    isRunning = true;
+                    analysisStartTime = Date.now();
+                    updateUIState(true);
+                    startMetricsPolling();
+                    startHistoryPolling();
+                    document.getElementById('analysisStatus').textContent = 'Running';
+                    document.getElementById('inputDisplay').textContent = data.input_source;
+                    document.getElementById('inputSourceBadge').textContent = 'Video';
+                    
+                    // Refresh video feed by adding timestamp parameter
+                    const videoFeed = document.getElementById('videoFeed');
+                    videoFeed.src = '/video_feed?' + Date.now();
+                    
+                    addAlert('success', 'Video uploaded and analysis started');
+                } else {
+                    addAlert('error', data.message);
+                }
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('uploadStatus').textContent = '';
+            })
+            .catch(error => {
+                addAlert('error', 'Upload failed: ' + error);
+                document.getElementById('uploadBtn').disabled = false;
+                document.getElementById('uploadStatus').textContent = '';
+            });
+        });
+
+        // Initialize on load
+        window.addEventListener('load', function() {
+            initCharts();
+        });
+    </script>
+</body>
+</html>

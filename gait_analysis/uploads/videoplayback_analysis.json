@@ -1,0 +1,27 @@
+{
+  "analysis_time": "2026-02-10T19:40:57.431280",
+  "video_file": "uploads/videoplayback.mp4",
+  "metrics": {
+    "step_count": 28,
+    "left_step_count": 12,
+    "right_step_count": 16,
+    "cadence": 25.8,
+    "walking_speed": 159.0,
+    "stride_length": 152.9,
+    "stride_time": 0.962,
+    "stance_time": 0.577,
+    "swing_time": 0.385,
+    "stance_ratio": 60.0,
+    "step_length": 64.5,
+    "vertical_motion": 0.0,
+    "horizontal_motion": 0.0,
+    "gait_symmetry": 100.0,
+    "double_support_ratio": 20.0,
+    "is_abnormal": false,
+    "abnormal_reason": "",
+    "confidence": 80.0,
+    "current_phase": "stance",
+    "fps": 23.5,
+    "frame_count": 1875
+  }
+}
